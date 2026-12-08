@@ -229,7 +229,7 @@ export default async function SettingsPage({ searchParams }) {
                   id="newEmail"
                   name="email"
                   type="email"
-                  placeholder="jane@communicationmall.com"
+                  placeholder="jane@pgblueprint.com"
                   required
                 />
               </div>

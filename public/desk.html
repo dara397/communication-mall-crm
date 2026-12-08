@@ -70,7 +70,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label inpu
 <header class="top">
   <div class="row">
     <div><h1>Lead Desk</h1><p>PG Blueprint: find businesses that want marketing, then reach them fast.</p></div>
-    <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="store" id="store">Connecting…</span><span class="store" id="who" hidden></span><a class="store" href="/sign-out" style="color:#fff;text-decoration:none">Sign out</a></span>
+    <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="store" id="store">Connecting…</span><span class="store" id="who" hidden></span><a class="store" id="teamLink" href="/settings" style="color:#fff;text-decoration:none" hidden>Team &amp; users</a><a class="store" href="/sign-out" style="color:#fff;text-decoration:none">Sign out</a></span>
   </div>
   <div class="stats">
     <div><b id="sDue">0</b><span>Follow-ups due</span></div>
@@ -408,7 +408,7 @@ function applyData(d){
   if(d.scripts&&Array.isArray(d.scripts.items)&&!document.querySelector('#scrList :focus')){scripts=d.scripts.items.map(o=>({...o}));removed=[...(d.scripts.removed||[])];for(const x of DEF)if(!scripts.some(s=>s.id===x.id)&&!removed.includes(x.id))scripts.push({...x});renderScripts()}
   if(d.settings)settings={...settings,...d.settings};
   scan=d.scanner||null;
-  if(d.user){const w=$('#who');w.textContent=d.user.name||'';w.hidden=!d.user.name}
+  if(d.user){const w=$('#who');w.textContent=d.user.name||'';w.hidden=!d.user.name}if(d.user)$('#teamLink').hidden=d.user.role!=='admin';
   applySettings();renderScanner();render();
 }
 async function load(){
