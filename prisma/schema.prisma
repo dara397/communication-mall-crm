@@ -298,3 +298,21 @@ model LineItem {
   @@index([invoiceId])
   @@index([poId])
 }
+
+// ---------- PG Blueprint Lead Desk ----------
+// Each prospect is stored as one JSON document so the desk and the scanner
+// can add fields without a migration. Kept separate from the Tele Express
+// Lead table, which is untouched.
+model Prospect {
+  id        String   @id
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Desk settings by key: "scripts", "settings", "scanner".
+model DeskConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

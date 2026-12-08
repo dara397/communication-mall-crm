@@ -111,7 +111,7 @@ const GROUPS = [
   {
     label: 'Sales',
     links: [
-      { href: '/', name: 'Dashboard', key: null, icon: 'dashboard' },
+      { href: '/dashboard', name: 'Dashboard', key: null, icon: 'dashboard' },
       { href: '/leads', name: 'Leads', key: 'leads', icon: 'leads' },
       { href: '/pipeline', name: 'Pipeline', key: 'pipeline', icon: 'pipeline' },
     ],
@@ -156,7 +156,7 @@ export default function Nav({ counts, user, signOutAction }) {
           <div className="nav-label">{group.label}</div>
           {group.links.map((link) => {
             const active =
-              link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
+              link.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(link.href);
             return (
               <Link key={link.href} href={link.href} className="nav-link" data-active={active}>
                 <Icon name={link.icon} />

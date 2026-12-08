@@ -27,14 +27,12 @@ export default async function SignInPage({ searchParams }) {
   return (
     <div className="signin">
       <div className="signin-card">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          className="signin-logo"
-          src="/telexpress-logo-blue.png"
-          alt="Tele Express Business Systems"
-        />
+        <div className="signin-wordmark" aria-label="PG Blueprint">
+          <span className="signin-wordmark-mark">PG</span>
+          <span>Blueprint</span>
+        </div>
         <p className="sub" style={{ marginBottom: 24, textAlign: 'center' }}>
-          Sign in to quotes, orders, and invoices.
+          Sign in to your lead desk.
         </p>
 
         <form action={authenticate}>

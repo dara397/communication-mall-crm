@@ -8,6 +8,6 @@ export const config = {
   // The trailing extension group lets files in /public (e.g. the logo shown on
   // the sign-in page) load without being redirected to /sign-in when signed out.
   matcher: [
-    '/((?!api/auth|sign-in|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)).*)',
+    '/((?!api/auth|api/scanner|sign-in|manifest.webmanifest|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)).*)',
   ],
 };

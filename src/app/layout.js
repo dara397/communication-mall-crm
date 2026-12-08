@@ -4,8 +4,8 @@ import { auth, signOut } from '@/auth';
 import { getCompany, getNavCounts } from '@/applib/db';
 
 export const metadata = {
-  title: 'Communication Mall CRM',
-  description: 'Quotes, service orders, invoices, and equipment inventory.',
+  title: 'PG Blueprint Lead Desk',
+  description: 'Find, track and reach businesses that need marketing.',
 };
 
 export const dynamic = 'force-dynamic';

@@ -484,3 +484,7 @@ input[type='number'] { font-family: var(--mono); text-align: right; }
 .check-yes { background: var(--signal-soft); color: var(--signal); }
 .check-no { background: #fbeaea; color: var(--alert); }
 .check-info { background: var(--copper-soft); color: var(--copper); font-style: italic; }
+
+/* PG Blueprint sign-in wordmark */
+.signin-wordmark { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 14px; font: 700 28px/1 ui-sans-serif, system-ui, sans-serif; color: #1d4f91; letter-spacing: -0.01em; }
+.signin-wordmark-mark { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #1d4f91; color: #fff; font-size: 18px; }
