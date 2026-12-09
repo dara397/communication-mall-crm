@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const RUN_FIELDS = ['cursor', 'checked', 'lastRun', 'runs'];
-const PATCHABLE = ['business', 'contact', 'phone', 'email', 'website', 'city', 'niche', 'signals', 'notes', 'site', 'ada', 'adaDate', 'intent', 'url', 'address', 'sources', 'inquiry', 'verified'];
+const PATCHABLE = ['business', 'contact', 'phone', 'email', 'website', 'city', 'niche', 'signals', 'notes', 'site', 'ada', 'adaDate', 'intent', 'url', 'address', 'sources', 'inquiry', 'verified', 'webCheck'];
 
 const todayLA = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 const noSite = (l) => !String(l.website || '').trim() || l.site === 'none';
