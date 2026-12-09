@@ -37,10 +37,11 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'bad request' }, { status: 400 });
   // One-time cleanup: permanently delete stored leads that have no valid email.
-  // { "purgeNoEmail": true, "dryRun": true } only lists what would be deleted.
+  // { "purgeNoEmail": true, "dryRun": true } only lists what would be deleted; "keep": [ids] spares leads.
   if (body.purgeNoEmail === true) {
     const all = await listProspects({ all: true });
-    const targets = all.filter((l) => !hasEmail(l)).map((l) => ({ id: l.id, business: l.business || '' }));
+    const keep = new Set(Array.isArray(body.keep) ? body.keep : []);
+    const targets = all.filter((l) => !hasEmail(l) && !keep.has(l.id)).map((l) => ({ id: l.id, business: l.business || '' }));
     if (body.dryRun !== true && targets.length) {
       await prisma.prospect.deleteMany({ where: { id: { in: targets.map((t) => t.id) } } });
     }
