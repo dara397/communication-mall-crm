@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/applib/prisma';
-import { cleanLead, validId, hasEmail } from '@/applib/desk';
+import { cleanLead, validId } from '@/applib/desk';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +16,6 @@ export async function POST(request) {
   if (denied) return denied;
   const lead = await request.json().catch(() => null);
   if (!lead || !validId(lead.id)) return NextResponse.json({ error: 'bad lead' }, { status: 400 });
-  if (!hasEmail(lead)) return NextResponse.json({ error: 'email required' }, { status: 400 });
-  lead.email = String(lead.email).trim();
   const data = cleanLead(lead);
   await prisma.prospect.upsert({
     where: { id: lead.id },

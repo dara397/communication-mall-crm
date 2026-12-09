@@ -1,20 +1,10 @@
 import crypto from 'crypto';
 import { prisma } from '@/applib/prisma';
 
-const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i;
-
-/** Every lead on the desk must have a usable email address. */
-export const hasEmail = (lead) => EMAIL_RE.test(String(lead?.email || '').trim());
-
-/**
- * Prospects as plain objects with their id. By default only leads with an
- * email are returned; leads saved before email became required stay in the
- * database but are hidden. Pass { all: true } to include them.
- */
-export async function listProspects({ all = false } = {}) {
+/** All prospects as plain objects with their id. */
+export async function listProspects() {
   const rows = await prisma.prospect.findMany({ orderBy: { createdAt: 'desc' } });
-  const leads = rows.map((r) => ({ ...(r.data || {}), id: r.id }));
-  return all ? leads : leads.filter(hasEmail);
+  return rows.map((r) => ({ ...(r.data || {}), id: r.id }));
 }
 
 export async function getConfig(key) {
