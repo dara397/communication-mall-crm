@@ -125,7 +125,12 @@ export async function POST(request) {
     if (v && v.site === 'live') {
       applyWebsite(lead, v, today);
       corrected.push({ id: lead.id, website: v.website, reason: v.reason });
+    } else if (v && v.site === 'down' && lead.site !== 'down') {
+      lead.site = 'down';
+      lead.notes = [lead.notes, `Desk check: ${v.reason} (${v.website}).`].filter(Boolean).join('\n');
+      corrected.push({ id: lead.id, website: v.website, reason: v.reason });
     }
+    if (v) lead.webCheck = { d: today, result: v.site, reason: v.reason };
     const data = cleanLead(lead);
     await prisma.prospect.upsert({ where: { id: lead.id }, create: { id: lead.id, data }, update: { data } });
     added.push(lead.id);

@@ -61,7 +61,8 @@ async function fetchPage(url, ms = 6000) {
     const html = r.status < 400 ? (await r.text()).slice(0, 600000) : '';
     return { status: r.status, finalUrl: r.url || url, html };
   } catch (e) {
-    return { status: 0, finalUrl: url, html: '', error: e?.name || 'error' };
+    const code = e?.cause?.code || e?.code || '';
+    return { status: 0, finalUrl: url, html: '', error: e?.name || 'error', noDns: code === 'ENOTFOUND', badCert: /CERT|SSL|TLS/i.test(code) };
   } finally {
     clearTimeout(t);
   }
@@ -138,9 +139,25 @@ export async function verifyWebsite(lead) {
   if (listed && !NOT_OWN_SITE.test(listed)) {
     const url = /^https?:\/\//i.test(listed) ? listed : 'https://' + listed;
     let page = await fetchPage(url);
-    if (!page.status && url.startsWith('https://')) page = await fetchPage(url.replace('https://', 'http://'));
+    if (!page.status && !page.badCert && !page.noDns && url.startsWith('https://')) page = await fetchPage(url.replace('https://', 'http://'));
     if (page.status >= 200 && page.status < 400) {
+      const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
+      const a = host(url);
+      const b = host(page.finalUrl || url);
+      const sameSite = !b || a === b || a.endsWith('.' + b) || b.endsWith('.' + a);
+      if (!sameSite && !pageMatches(page, lead) && !distinctive(lead.business).some((w) => b.includes(w))) {
+        return { site: 'down', website: url, reason: `listed website redirects to an unrelated site (${b})`, checked: [url] };
+      }
+      if (PARKED.test(htmlToText(page.html)) && htmlToText(page.html).length < 4000) {
+        return { site: 'down', website: url, reason: 'listed website is a parked or placeholder page', checked: [url] };
+      }
       return { site: 'live', website: page.finalUrl || url, reason: 'listed website loads', checked: [url] };
+    }
+    if (page.badCert) {
+      return { site: 'down', website: url, reason: 'listed website shows a security (SSL certificate) error to visitors', checked: [url] };
+    }
+    if (page.noDns) {
+      return { site: 'down', website: url, reason: 'listed website domain does not exist (no DNS record)', checked: [url] };
     }
     if ([401, 403, 429, 503].includes(page.status) || !page.status) {
       return { site: 'unknown', website: url, reason: page.status ? `site blocked our check (HTTP ${page.status})` : 'site did not respond', checked: [url] };
