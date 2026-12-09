@@ -36,6 +36,16 @@ export async function POST(request) {
   if (!scannerAuthorized(request)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'bad request' }, { status: 400 });
+  // One-time cleanup: permanently delete stored leads that have no valid email.
+  // { "purgeNoEmail": true, "dryRun": true } only lists what would be deleted.
+  if (body.purgeNoEmail === true) {
+    const all = await listProspects({ all: true });
+    const targets = all.filter((l) => !hasEmail(l)).map((l) => ({ id: l.id, business: l.business || '' }));
+    if (body.dryRun !== true && targets.length) {
+      await prisma.prospect.deleteMany({ where: { id: { in: targets.map((t) => t.id) } } });
+    }
+    return NextResponse.json({ ok: true, dryRun: body.dryRun === true, deleted: targets.length, leads: targets });
+  }
   const replace = body.import === true;
   const leads = Array.isArray(body.leads) ? body.leads.slice(0, 200) : [];
   const added = [];
