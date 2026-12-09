@@ -124,6 +124,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label inpu
       <form id="manual">
         <label>Business<input name="business" required placeholder="Business name"></label>
         <div class="two"><label>Contact person<input name="contact"></label><label>Phone<input name="phone" inputmode="tel"></label></div>
+        <label>Email (required)<input name="email" type="email" required placeholder="name@business.com"></label>
         <div class="two"><label>Source<select name="source"></select></label><label>Referred by<input name="referrer" placeholder="If a referral"></label></div>
         <label>Notes<textarea name="notes" rows="2"></textarea></label>
         <button class="btn pri">Add lead</button>
@@ -143,7 +144,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label inpu
       <label>Areas (comma separated)<input id="scAreas" placeholder="Huntington Beach, Costa Mesa, Santa Ana, Irvine"></label>
       <label>Extra phrases that signal interest<input id="scKw" placeholder="need a website, looking for marketing, grand opening"></label>
       <div class="two"><label>Minimum ADA issues to count as a lead<input id="scMin" type="number" min="1" max="10"></label><label>Max new leads per run<input id="scMax" type="number" min="1" max="40"></label></div>
-      <label class="chk"><input type="checkbox" id="scEmail"> Prioritize businesses with an email address</label>
+      <label class="chk"><input type="checkbox" id="scEmail" checked disabled> Only add businesses with an email address (required)</label>
       <label class="chk"><input type="checkbox" id="scNoweb"> Prioritize businesses with no website</label>
       <label class="chk"><input type="checkbox" id="scAda"> Scan existing websites for ADA issues</label>
       <label class="chk"><input type="checkbox" id="scIntent"> Look for public posts asking for marketing help</label>
@@ -197,7 +198,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label inpu
   </div>
   <form id="edForm">
     <div class="two"><label>Business<input name="business" required></label><label>Contact person<input name="contact"></label></div>
-    <div class="two"><label>Phone<input name="phone" inputmode="tel"></label><label>Email<input name="email" type="email"></label></div>
+    <div class="two"><label>Phone<input name="phone" inputmode="tel"></label><label>Email (required)<input name="email" type="email" required></label></div>
     <div class="two"><label>Website<input name="website"></label><label>City<input name="city"></label></div>
     <div class="two"><label>Niche<input name="niche"></label><label>Source<select name="source"></select></label></div>
     <div class="two"><label>Referred by<input name="referrer"></label><label>Intent<select name="intent"><option>hot</option><option>warm</option><option>cold</option></select></label></div>
@@ -260,7 +261,7 @@ let setT;function saveSettings(){clearTimeout(setT);setT=setTimeout(()=>{putCfg(
 
 function isActive(l){return !['Won','Lost'].includes(l.status)}
 function due(l){return isActive(l)&&l.status!=='New'&&l.next&&l.next<=today()}
-const hasEmail=l=>/@/.test(String(l.email||''));
+const hasEmail=l=>/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(String(l.email||'').trim());
 function badges(l){const b=[];if(l.auto&&!l.seen)b.push('<span class="chip new">New</span>');if(hasEmail(l))b.push('<span class="chip hot">Email</span>');if(l.site==='none')b.push('<span class="chip flag">No website</span>');if(l.site==='down')b.push('<span class="chip flag">Website down</span>');if(Array.isArray(l.ada)&&l.ada.length)b.push(`<span class="chip flag">ADA: ${l.ada.length} issue${l.ada.length==1?'':'s'}</span>`);if(l.auto)b.push('<span class="chip cold">Scanner</span>');return b.join(' ')}
 function card(l){
   const late=l.next&&l.next<today()&&isActive(l);
@@ -283,7 +284,7 @@ function render(){
   const sBase=leads.filter(l=>match(l,{s:1}));
   $('#stChips').innerHTML=(special?`<button type="button" class="fchip sp" data-sp="" aria-label="Remove filter ${esc(SPECIAL[special][0])}">${esc(SPECIAL[special][0])} ✕</button>`:'')+['',...STAT].map(s=>{const c=s?sBase.filter(l=>(l.status||'New')===s).length:sBase.length;return (c||s===fs||!s)?`<button type="button" class="fchip" data-fs="${esc(s)}" aria-pressed="${s===fs}">${s?esc(s):'All'}<b>${c}</b></button>`:''}).join('');
   const eBase=leads.filter(l=>match(l,{e:1}));
-  $('#emChips').innerHTML=[['','Email or not',eBase.length],['1','With email',eBase.filter(hasEmail).length],['0','No email',eBase.filter(l=>!hasEmail(l)).length]].map(([v,t,c])=>`<button type="button" class="fchip" data-fe="${v}" aria-pressed="${v===fe}">${t}<b>${c}</b></button>`).join('');
+  $('#emChips').innerHTML=[['','Email or not',eBase.length],['1','With email',eBase.filter(hasEmail).length]].map(([v,t,c])=>`<button type="button" class="fchip" data-fe="${v}" aria-pressed="${v===fe}">${t}<b>${c}</b></button>`).join('');
   const parts=[special&&SPECIAL[special][0],fs,fi&&fi+' intent',fe==='1'?'with email':fe==='0'?'no email':'',q&&'matching “'+q+'”'].filter(Boolean);
   $('#resCount').innerHTML=`<span>${all.length} lead${all.length==1?'':'s'}${parts.length?': '+esc(parts.join(', ')):''}</span>`+(parts.length?'<button type="button" data-clear="1">Clear filters</button>':'');
   $('#allList').innerHTML=all.length?all.map(card).join(''):'<div class="empty">No leads match.</div>';
@@ -337,7 +338,7 @@ function formVals(){const f=$('#edForm'),o={};for(const k of ['business','contac
 function closeEd(){$('#ov').classList.remove('on');cur=null}
 $('#edClose').onclick=closeEd;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeEd()});
 $('#cScr').onchange=writeMsg;
-$('#edForm').addEventListener('submit',e=>{e.preventDefault();const isNew=!leads.some(x=>x.id===cur.id);cur={...cur,...formVals()};if(isNew){cur.created=Date.now();cur.log=[{d:today(),t:'Added'}]}saveLead(cur);toast('Saved');closeEd()});
+$('#edForm').addEventListener('submit',e=>{e.preventDefault();if(!hasEmail(formVals()))return toast('Add an email address — leads need one');const isNew=!leads.some(x=>x.id===cur.id);cur={...cur,...formVals()};if(isNew){cur.created=Date.now();cur.log=[{d:today(),t:'Added'}]}saveLead(cur);toast('Saved');closeEd()});
 $('#edDel').onclick=()=>{if($('#edDel').dataset.arm!=='1'){$('#edDel').dataset.arm='1';$('#edDel').textContent='Tap again to delete';setTimeout(()=>{$('#edDel').dataset.arm='';$('#edDel').textContent='Delete'},3000);return}$('#edDel').dataset.arm='';$('#edDel').textContent='Delete';delLead(cur.id);toast('Deleted');closeEd()};
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const b=$('#cBody');b.focus();b.select();try{return document.execCommand('copy')}catch(x){return false}}}
 $('#cCopy').onclick=async()=>toast(await copyText($('#cBody').value)?'Copied':'Select the text and copy it manually');
@@ -366,8 +367,8 @@ function quick(text,src,city,niche){
   .filter(r=>r.business&&(r.phone||r.email||r.website||r.intent==='hot'));
 }
 function showResults(){
-  const R=$('#results');if(!results.length){R.innerHTML='<div class="empty">No leads found in that text. Try copying more of the page, or add one by hand.</div>';return}
-  R.innerHTML=`<div class="hd"><h2 style="font-size:20px">${results.length} found</h2><button class="btn pri" id="addSel">Add selected to leads</button></div><div class="grid">${results.map((r,i)=>{const dup=leads.some(l=>(r.phone&&digits(l.phone)===digits(r.phone))||(l.business||'').toLowerCase()===r.business.toLowerCase());
+  const R=$('#results');const before=results.length;results=results.filter(hasEmail);const noEm=before-results.length;const noEmMsg=noEm?`<p class="muted" style="font-size:14px">${noEm} skipped because there was no email address.</p>`:'';if(!results.length){R.innerHTML='<div class="empty">'+(noEm?`Found ${noEm} business${noEm==1?'':'es'}, but none had an email address, so nothing was added.`:'No leads found in that text. Try copying more of the page, or add one by hand.')+'</div>';return}
+  R.innerHTML=`<div class="hd"><h2 style="font-size:20px">${results.length} found</h2><button class="btn pri" id="addSel">Add selected to leads</button></div>${noEmMsg}<div class="grid">${results.map((r,i)=>{const dup=leads.some(l=>(r.phone&&digits(l.phone)===digits(r.phone))||(l.business||'').toLowerCase()===r.business.toLowerCase());
   return `<label class="card res"><input type="checkbox" data-i="${i}" ${dup?'':'checked'}><div><div class="t" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.business)}</b><span class="chip ${esc(r.intent)}">${esc(r.intent)}</span></div><div class="meta">${[r.contact,r.phone,r.email,r.website,r.city].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>${r.signals?`<div style="font-size:14px;font-weight:400">${esc(r.signals)}</div>`:''}${dup?'<div class="muted" style="font-size:13px;font-weight:400">Already in your leads</div>':''}</div></label>`}).join('')}</div>`;
   $('#addSel').onclick=async()=>{const pick=[...document.querySelectorAll('#results input:checked')].map(x=>results[+x.dataset.i]);for(const r of pick)await saveLead({id:uid(),...r,status:'New',created:Date.now(),log:[{d:today(),t:'Captured from '+r.source}]});toast(pick.length+' lead'+(pick.length==1?'':'s')+' added');results=[];$('#results').innerHTML='';$('#pasteBox').value='';location.hash='#today'};
 }
@@ -378,7 +379,7 @@ $('#aiX').onclick=async()=>{const t=$('#pasteBox').value;if(!t.trim())return toa
     $('#xMsg').textContent='';showResults()}
   catch(e){$('#xMsg').textContent='Claude could not read it, so here is the quick extract.';if(e&&e.code==='not_granted')document.body.classList.remove('ai');results=quick(t,$('#pSrc').value,$('#pCity').value.trim(),$('#pNiche').value.trim());showResults()}
   b.disabled=false};
-$('#manual').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,l={id:uid(),business:f.business.value.trim(),contact:f.contact.value.trim(),phone:f.phone.value.trim(),source:f.source.value,referrer:f.referrer.value.trim(),notes:f.notes.value.trim(),intent:f.source.value==='Referral'?'hot':'warm',status:'New',next:today(),city:settings.area?settings.area.split(',')[0]:'',niche:settings.niche||'',signals:f.referrer.value.trim()?'Referred by '+f.referrer.value.trim():'',created:Date.now(),log:[{d:today(),t:'Added'+(f.referrer.value.trim()?' (referral from '+f.referrer.value.trim()+')':'')}]};await saveLead(l);f.reset();f.source.value='Referral';toast('Lead added')});
+$('#manual').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(!hasEmail({email:f.email.value}))return toast('Add an email address — leads need one');const l={id:uid(),business:f.business.value.trim(),contact:f.contact.value.trim(),phone:f.phone.value.trim(),email:f.email.value.trim(),source:f.source.value,referrer:f.referrer.value.trim(),notes:f.notes.value.trim(),intent:f.source.value==='Referral'?'hot':'warm',status:'New',next:today(),city:settings.area?settings.area.split(',')[0]:'',niche:settings.niche||'',signals:f.referrer.value.trim()?'Referred by '+f.referrer.value.trim():'',created:Date.now(),log:[{d:today(),t:'Added'+(f.referrer.value.trim()?' (referral from '+f.referrer.value.trim()+')':'')}]};await saveLead(l);f.reset();f.source.value='Referral';toast('Lead added')});
 
 /* find */
 const enc=encodeURIComponent,G=q=>'https://www.google.com/search?q='+enc(q);
@@ -412,11 +413,11 @@ $('#fs').innerHTML='<option value="">Any status</option>'+opts(STAT);['#q','#fs'
 let scan=null;
 function renderScanner(){const c=scan||{},act=document.activeElement;const set=(id,v)=>{if($(id)!==act)$(id).value=v??''};
   set('#scNiches',(c.niches||[]).join(', '));set('#scAreas',(c.areas||[]).join(', '));set('#scKw',(c.keywords||[]).join(', '));set('#scMin',c.minAda??3);set('#scMax',c.maxNew??12);
-  $('#scNoweb').checked=c.noweb!==false;$('#scEmail').checked=c.emailFirst!==false;$('#scAda').checked=c.ada!==false;$('#scIntent').checked=c.intent!==false;
+  $('#scNoweb').checked=c.noweb!==false;$('#scEmail').checked=true;$('#scAda').checked=c.ada!==false;$('#scIntent').checked=c.intent!==false;
   const runs=(c.runs||[]).slice().reverse();$('#scLast').textContent=c.lastRun?'Last run '+new Date(c.lastRun).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Waiting for first run';
   $('#scRuns').innerHTML=runs.length?runs.slice(0,15).map(r=>`<li><span>${esc(new Date(r.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} · ${esc(r.note||'')}</span><b>${esc(r.added||0)} new</b></li>`).join(''):'<li><span class="muted">No runs yet.</span></li>';
   $('#scSave').disabled=!online}
-$('#scSave').onclick=async()=>{if(!online)return;const sp=v=>v.split(',').map(x=>x.trim()).filter(Boolean);const d={niches:sp($('#scNiches').value),areas:sp($('#scAreas').value),keywords:sp($('#scKw').value),minAda:Math.max(1,parseInt($('#scMin').value)||3),maxNew:Math.min(40,Math.max(1,parseInt($('#scMax').value)||12)),noweb:$('#scNoweb').checked,emailFirst:$('#scEmail').checked,ada:$('#scAda').checked,intent:$('#scIntent').checked};
+$('#scSave').onclick=async()=>{if(!online)return;const sp=v=>v.split(',').map(x=>x.trim()).filter(Boolean);const d={niches:sp($('#scNiches').value),areas:sp($('#scAreas').value),keywords:sp($('#scKw').value),minAda:Math.max(1,parseInt($('#scMin').value)||3),maxNew:Math.min(40,Math.max(1,parseInt($('#scMax').value)||12)),noweb:$('#scNoweb').checked,emailFirst:true,requireEmail:true,ada:$('#scAda').checked,intent:$('#scIntent').checked};
   try{const r=await putCfg('scanner',d);if(!r)return;scan={...(scan||{}),...r.value};renderScanner();toast('Scanner settings saved')}catch(e){toast('Could not save: '+e.message);return}$('#scMsg').textContent='Saved. The next run uses these.'};
 renderScanner();
 

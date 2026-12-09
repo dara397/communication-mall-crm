@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/applib/prisma';
-import { getConfig, setConfig, listProspects, cleanLead, validId, scannerAuthorized } from '@/applib/desk';
+import { getConfig, setConfig, listProspects, cleanLead, validId, scannerAuthorized, hasEmail } from '@/applib/desk';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +9,7 @@ const RUN_FIELDS = ['cursor', 'checked', 'lastRun', 'runs'];
 /**
  * Scanner endpoint (bearer key, no user session).
  * GET  -> scanner settings plus a compact list of existing leads for de-duplication.
+ * Every lead must have an email address; leads without one are rejected.
  * POST -> { leads: [...], config: {...} }. New leads are added; leads that already
  *         exist are left alone so nobody's edits are overwritten. config may only
  *         update the run log fields. With "import": true (one-time moves), existing
@@ -16,9 +17,10 @@ const RUN_FIELDS = ['cursor', 'checked', 'lastRun', 'runs'];
  */
 export async function GET(request) {
   if (!scannerAuthorized(request)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  const [scanner, leads] = await Promise.all([getConfig('scanner'), listProspects()]);
+  const [scanner, leads] = await Promise.all([getConfig('scanner'), listProspects({ all: true })]);
   return NextResponse.json({
-    scanner: scanner || {},
+    scanner: { ...(scanner || {}), emailFirst: true, requireEmail: true },
+    rules: 'Every lead MUST include a valid email address. Leads without an email are rejected; do not send them.',
     existing: leads.map((l) => ({
       id: l.id,
       business: l.business || '',
@@ -38,8 +40,11 @@ export async function POST(request) {
   const leads = Array.isArray(body.leads) ? body.leads.slice(0, 200) : [];
   const added = [];
   const skipped = [];
+  const noEmail = [];
   for (const lead of leads) {
     if (!lead || !validId(lead.id)) { skipped.push(lead?.id || '(no id)'); continue; }
+    if (!hasEmail(lead)) { noEmail.push(lead.id); continue; }
+    lead.email = String(lead.email).trim();
     const data = cleanLead(lead);
     const exists = await prisma.prospect.findUnique({ where: { id: lead.id }, select: { id: true } });
     if (exists && !replace) { skipped.push(lead.id); continue; }
@@ -59,5 +64,5 @@ export async function POST(request) {
       config = await setConfig('scanner', patch, true);
     }
   }
-  return NextResponse.json({ ok: true, added, skipped, cursor: config?.cursor });
+  return NextResponse.json({ ok: true, added, skipped, noEmail, cursor: config?.cursor });
 }
