@@ -40,7 +40,7 @@ textarea{resize:vertical;line-height:1.5}
 .top .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;max-width:1240px;margin:auto}
 .top h1{font-size:clamp(30px,6vw,44px)}.top p{margin:4px 0 0;opacity:.85;font-size:15px}
 .store{font-size:13px;opacity:.85;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:4px 10px}
-.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;max-width:1240px;margin:18px auto 0;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.25);border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;max-width:1240px;margin:18px auto 0;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.25);border-bottom:0}
 .stats button{background:var(--bp);color:#fff;border:0;text-align:left;padding:10px 12px;cursor:pointer;font:inherit;min-height:64px}.stats button:hover{background:color-mix(in srgb,var(--bp) 82%,#fff)}.stats button span::after{content:" ›";opacity:.7}.stats b{display:block;font:700 clamp(22px,5vw,32px)/1 Archivo,sans-serif}.stats span{font-size:13px;opacity:.85}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .scroll{display:flex;gap:4px;max-width:1240px;margin:auto;padding:0 max(5vw,16px);overflow-x:auto}
@@ -66,7 +66,7 @@ section[data-v]{display:none}section[data-v].on{display:block}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters input{flex:1 1 220px}.filters select{flex:0 1 180px}
 label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label input,label select,label textarea{margin-top:4px;font-weight:400}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
-@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats button:last-child{grid-column:span 2}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chip.call{color:#fff;background:var(--bp);border-color:var(--bp)}.chip.bad{color:var(--hot)}
 .callnote{font-size:14px;margin:0}.btn.call{display:inline-flex;align-items:center;text-decoration:none;color:#fff;background:var(--bp);border-color:var(--bp)}
 </style>
@@ -76,7 +76,6 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label inpu
     <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="store" id="store">Connecting…</span><span class="store" id="who" hidden></span><a class="store" id="teamLink" href="/settings" style="color:#fff;text-decoration:none" hidden>Team &amp; users</a><a class="store" href="/sign-out" style="color:#fff;text-decoration:none">Sign out</a></span>
   </div>
   <div class="stats">
-    <button type="button" data-go="due"><b id="sDue">0</b><span>Follow-ups due</span></button>
     <button type="button" data-go="unseen"><b id="sNew">0</b><span>New from scanner</span></button>
     <button type="button" data-go="hot"><b id="sHot">0</b><span>Hot, not contacted</span></button>
     <button type="button" data-go="email"><b id="sEm">0</b><span>Leads with email</span></button>
@@ -90,8 +89,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label inpu
 <main>
 <section data-v="today">
   <a href="#leads" id="newBanner" class="banner" hidden></a>
-  <div class="hd"><h2>Today's queue</h2><a class="btn sm" href="#capture" style="display:inline-flex;align-items:center;text-decoration:none">+ Add leads</a></div>
-  <div class="grid" id="dueList"></div>
+  <div class="hd"><h2>Today</h2><a class="btn sm" href="#capture" style="display:inline-flex;align-items:center;text-decoration:none">+ Add leads</a></div>
   <div class="sub" id="callHead">Call list: strong leads with no usable email</div>
   <p class="muted callnote" id="callHelp">No working email, so phone them. Each card says what to lead with; open it for the call script.</p>
   <div class="grid" id="callList" style="margin-top:10px"></div>
@@ -299,9 +297,8 @@ function card(l){
 const sortL=a=>a.sort((x,y)=>((y.auto&&!y.seen)?1:0)-((x.auto&&!x.seen)?1:0)||(hasEmail(y)?1:0)-(hasEmail(x)?1:0)||(IR[y.intent]||0)-(IR[x.intent]||0)||(x.next||'9').localeCompare(y.next||'9')||(y.created||0)-(x.created||0));
 function render(){
   const act=leads.filter(isActive),d=sortL(leads.filter(due)),n=sortL(leads.filter(l=>(l.status||'New')==='New'));
-  $('#sDue').textContent=d.length;$('#sHot').textContent=n.filter(l=>l.intent==='hot').length;const nw=leads.filter(l=>l.auto&&!l.seen).length;$('#sNew').textContent=nw;const bn=$('#newBanner');bn.hidden=!nw;bn.textContent=nw+' new lead'+(nw==1?'':'s')+' from the scanner. Tap to review.';$('#sEm').textContent=act.filter(hasEmail).length;const cl=sortCall(leads.filter(onCallList));$('#sCall').textContent=cl.length;
+  $('#sHot').textContent=n.filter(l=>l.intent==='hot').length;const nw=leads.filter(l=>l.auto&&!l.seen).length;$('#sNew').textContent=nw;const bn=$('#newBanner');bn.hidden=!nw;bn.textContent=nw+' new lead'+(nw==1?'':'s')+' from the scanner. Tap to review.';$('#sEm').textContent=act.filter(hasEmail).length;const cl=sortCall(leads.filter(onCallList));$('#sCall').textContent=cl.length;
   $('#callList').innerHTML=cl.length?cl.slice(0,6).map(card).join('')+(cl.length>6?`<button type="button" class="btn sm" id="callMore">See all ${cl.length} on the call list</button>`:''):'<div class="empty">Nobody to call right now. Leads land here when they have a phone number and a real problem but no working email.</div>';
-  $('#dueList').innerHTML=d.length?d.map(card).join(''):'<div class="empty">No follow-ups due. Nice and clear.</div>';
   const nl=n.filter(l=>!onCallList(l));$('#newList').innerHTML=nl.length?nl.map(card).join(''):'<div class="empty">No new leads waiting. Open <a href="#find">Find</a> to go hunting, or <a href="#capture">Capture</a> to paste some in.</div>';
   const q=$('#q').value.trim().toLowerCase(),fs=$('#fs').value,fi=$('#fi').value,fe=$('#fe').value;
   const match=(l,skip={})=>(!special||SPECIAL[special][1](l))&&(skip.s||!fs||(l.status||'New')===fs)&&(!fi||l.intent===fi)&&(skip.e||!fe||(fe==='1')===hasEmail(l))&&(!q||[l.business,l.contact,l.city,l.niche,l.notes,l.signals,l.referrer,l.email].join(' ').toLowerCase().includes(q));
@@ -320,7 +317,7 @@ function render(){
 let special='';
 const SPECIAL={due:['Follow-ups due',l=>due(l)],unseen:['New from scanner',l=>l.auto&&!l.seen],call:['Call list',l=>onCallList(l)]};
 function setFilter(o){$('#q').value=o.q||'';$('#fs').value=o.status||'';$('#fi').value=o.intent||'';$('#fe').value=o.email||'';special=o.special||'';if(location.hash!=='#leads')location.hash='#leads';render();const s=document.querySelector('section[data-v=leads]');scrollTo({top:Math.max(0,s.getBoundingClientRect().top+scrollY-60)})}
-const GO={due:{special:'due'},unseen:{special:'unseen'},hot:{status:'New',intent:'hot'},email:{email:'1'},call:{special:'call'}};
+const GO={unseen:{special:'unseen'},hot:{status:'New',intent:'hot'},email:{email:'1'},call:{special:'call'}};
 document.addEventListener('click',e=>{if(e.target.id==='callMore')setFilter({special:'call'})});
 document.querySelector('.stats').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setFilter(GO[b.dataset.go])});
 $('#newBanner').addEventListener('click',e=>{e.preventDefault();setFilter({special:'unseen'})});
