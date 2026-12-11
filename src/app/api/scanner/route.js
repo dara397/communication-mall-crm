@@ -2,15 +2,33 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/applib/prisma';
 import { getConfig, setConfig, listProspects, cleanLead, validId, scannerAuthorized } from '@/applib/desk';
 import { verifyWebsite, applyWebsite } from '@/applib/verify';
+import { enrichEmail } from '@/applib/emailfind';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const RUN_FIELDS = ['cursor', 'checked', 'lastRun', 'runs'];
-const PATCHABLE = ['business', 'contact', 'phone', 'email', 'website', 'city', 'niche', 'signals', 'notes', 'site', 'ada', 'adaDate', 'intent', 'url', 'address', 'sources', 'inquiry', 'verified', 'webCheck'];
+const PATCHABLE = ['business', 'contact', 'phone', 'email', 'website', 'city', 'niche', 'signals', 'notes', 'site', 'ada', 'adaDate', 'intent', 'url', 'address', 'sources', 'inquiry', 'verified', 'webCheck', 'emailCheck', 'emailFind'];
 
 const todayLA = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 const noSite = (l) => !String(l.website || '').trim() || l.site === 'none';
+
+/**
+ * Check a new lead's email can receive mail and, when it has none that works,
+ * look for one on the business's own website. Runs on a copy with a time limit
+ * so a slow site can't stall the save; on timeout the lead is saved unchanged.
+ */
+async function emailPass(lead, today, ms = 20000) {
+  const copy = JSON.parse(JSON.stringify(lead));
+  let timer;
+  const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), ms); });
+  try {
+    const r = await Promise.race([enrichEmail(copy, today).catch(() => null), timeout]);
+    return r && r.changed ? { lead: copy, note: r.note } : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Scanner endpoint (bearer key, no user session).
@@ -23,6 +41,9 @@ const noSite = (l) => !String(l.website || '').trim() || l.site === 'none';
  *         Before saving, every lead that arrives without a website is checked
  *         against the domains it would most likely use; if one belongs to the
  *         business the lead is corrected (returned in "corrected").
+ *         Each new lead's email is then checked for deliverability; a lead with no
+ *         working email has its own website searched for one. Emails found, and
+ *         emails that will bounce, are returned in "emails".
  * POST { auditWebsites: true, offset, limit, dryRun } -> re-checks stored leads
  *         labelled "no website" and corrects the wrong ones.
  * POST { patch: [{ id, set: {...}, note }] } -> corrects fields on stored leads.
@@ -131,6 +152,20 @@ export async function POST(request) {
       corrected.push({ id: lead.id, website: v.website, reason: v.reason });
     }
     if (v) lead.webCheck = { d: today, result: v.site, reason: v.reason };
+  }
+  // Email check / find, all leads in parallel (after the website check, so a lead
+  // whose site was just found or marked down is searched correctly).
+  const mails = await Promise.all(fresh.map((l) => (replace ? null : emailPass(l, today))));
+  const emails = [];
+  for (let i = 0; i < fresh.length; i++) {
+    let lead = fresh[i];
+    const m = mails[i];
+    if (m) {
+      const before = String(lead.email || '').trim().toLowerCase();
+      lead = m.lead;
+      if (lead.email && String(lead.email).toLowerCase() !== before) emails.push({ id: lead.id, email: lead.email, note: m.note });
+      else if (lead.emailCheck && lead.emailCheck.status === 'bad') emails.push({ id: lead.id, email: lead.email, note: 'will bounce: ' + lead.emailCheck.reason });
+    }
     const data = cleanLead(lead);
     await prisma.prospect.upsert({ where: { id: lead.id }, create: { id: lead.id, data }, update: { data } });
     added.push(lead.id);
@@ -149,5 +184,5 @@ export async function POST(request) {
       config = await setConfig('scanner', patch, true);
     }
   }
-  return NextResponse.json({ ok: true, added, skipped, corrected, cursor: config?.cursor });
+  return NextResponse.json({ ok: true, added, skipped, corrected, emails, cursor: config?.cursor });
 }
